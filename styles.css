@@ -255,11 +255,22 @@ body {
   width: var(--dot);
   height: var(--dot);
   margin: 0;
+  overflow: hidden;
   opacity: 0;
   pointer-events: none;
   transform: translateX(calc(var(--i) * (var(--dot) + var(--gap)) * -1));
   transition: transform 0.32s cubic-bezier(0.22, 0.8, 0.24, 1), opacity 0.22s ease;
   transition-delay: calc((9 - var(--i)) * 14ms);
+}
+
+.circle .eye {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  pointer-events: none;
 }
 
 .vision-fan:is(:hover, :focus-within, .is-open, .is-hot):not(.is-shut) .vision-list {
