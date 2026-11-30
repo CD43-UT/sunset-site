@@ -213,7 +213,7 @@ body {
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background-color: rgba(246, 239, 230, 0.3);
+  background-color: transparent;
   color: #f6efe6;
   line-height: 0;
   cursor: pointer;
@@ -236,16 +236,6 @@ body {
   height: 46%;
 }
 
-.vision-fan[data-vision="dog"] .corner { background-color: rgba(226, 193, 90, 0.3); }
-.vision-fan[data-vision="cat"] .corner { background-color: rgba(154, 165, 138, 0.3); }
-.vision-fan[data-vision="monarch"] .corner { background-color: rgba(224, 122, 47, 0.3); }
-.vision-fan[data-vision="bee"] .corner { background-color: rgba(240, 196, 58, 0.3); }
-.vision-fan[data-vision="bird"] .corner { background-color: rgba(126, 182, 255, 0.3); }
-.vision-fan[data-vision="grasshopper"] .corner { background-color: rgba(125, 190, 74, 0.3); }
-.vision-fan[data-vision="mantis"] .corner { background-color: rgba(255, 90, 209, 0.3); }
-.vision-fan[data-vision="shark"] .corner { background-color: rgba(215, 215, 222, 0.3); }
-.vision-fan[data-vision="dragonfly"] .corner { background-color: rgba(94, 224, 255, 0.3); }
-
 .circle {
   width: var(--size);
   min-width: 0;
@@ -253,7 +243,7 @@ body {
   padding: 0;
   border-radius: 50%;
   border: 0;
-  background-color: rgba(246, 239, 230, 0.3);
+  background-color: transparent;
   cursor: pointer;
 }
 
@@ -321,47 +311,12 @@ body {
   border: 0;
 }
 
-.vision-dog {
-  --vision: #e2c15a;
-  background-color: rgba(226, 193, 90, 0.3);
-}
-
-.vision-cat {
-  --vision: #9aa58a;
-  background-color: rgba(154, 165, 138, 0.3);
-}
-
-.vision-monarch {
-  --vision: #e07a2f;
-  background-color: rgba(224, 122, 47, 0.3);
-}
-
-.vision-bee {
-  --vision: #f0c43a;
-  background-color: rgba(240, 196, 58, 0.3);
-}
-
-.vision-bird {
-  --vision: #7eb6ff;
-  background-color: rgba(126, 182, 255, 0.3);
-}
-
-.vision-grasshopper {
-  --vision: #7dbe4a;
-  background-color: rgba(125, 190, 74, 0.3);
-}
-
-.vision-mantis {
-  --vision: #ff5ad1;
-  background-color: rgba(255, 90, 209, 0.3);
-}
-
-.vision-shark {
-  --vision: #d7d7de;
-  background-color: rgba(215, 215, 222, 0.3);
-}
-
-.vision-dragonfly {
-  --vision: #5ee0ff;
-  background-color: rgba(94, 224, 255, 0.3);
-}
+.vision-dog { --vision: #e2c15a; }
+.vision-cat { --vision: #9aa58a; }
+.vision-monarch { --vision: #e07a2f; }
+.vision-bee { --vision: #f0c43a; }
+.vision-bird { --vision: #7eb6ff; }
+.vision-grasshopper { --vision: #7dbe4a; }
+.vision-mantis { --vision: #ff5ad1; }
+.vision-shark { --vision: #d7d7de; }
+.vision-dragonfly { --vision: #5ee0ff; }
