@@ -140,6 +140,8 @@ function syncFan() {
   });
 }
 
+const cornerEye = document.getElementById("corner-eye");
+
 function setVision(button) {
   const vision = button.dataset.vision || "";
   document.body.dataset.vision = vision;
@@ -149,6 +151,8 @@ function setVision(button) {
     item.classList.toggle("is-on", on);
     item.setAttribute("aria-pressed", on ? "true" : "false");
   });
+  const picture = button.querySelector("img.eye");
+  if (cornerEye && picture) cornerEye.src = picture.currentSrc || picture.src;
   visionName.textContent = VISION_NAMES[vision] || "";
   visionName.hidden = !vision;
 }

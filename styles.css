@@ -217,6 +217,17 @@ body {
   color: #f6efe6;
   line-height: 0;
   cursor: pointer;
+  overflow: hidden;
+}
+
+.corner .eye {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+  pointer-events: none;
 }
 
 .corner svg {
