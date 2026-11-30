@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Sunset</title>
-    <link rel="stylesheet" href="styles.css?v=37" />
+    <link rel="stylesheet" href="styles.css?v=38" />
     <style>
       .band {
         display: none !important;
@@ -87,11 +87,21 @@
         width: var(--dot);
         height: var(--dot);
         margin: 0;
+        overflow: hidden;
         opacity: 0;
         pointer-events: none;
         transform: translateX(calc(var(--i) * (var(--dot) + var(--gap)) * -1));
         transition: transform 0.32s cubic-bezier(0.22, 0.8, 0.24, 1), opacity 0.22s ease;
         transition-delay: calc((9 - var(--i)) * 14ms);
+      }
+      .circle .eye {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center;
+        pointer-events: none;
       }
       .vision-fan:is(:hover, :focus-within, .is-open, .is-hot):not(.is-shut) .vision-list {
         pointer-events: auto;
@@ -154,16 +164,16 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12c2.8-4.2 6-6.3 9-6.3S18.2 7.8 21 12c-2.8 4.2-6 6.3-9 6.3S5.8 16.2 3 12z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" /><circle cx="12" cy="12" r="2.3" fill="currentColor" /></svg>
       </button>
       <div class="vision-list" id="vision-list">
-        <button class="circle is-on" type="button" style="--i: 0" data-vision="" aria-pressed="true" aria-label="Normal vision" tabindex="-1" aria-hidden="true"></button>
-        <button class="circle vision-dog" type="button" style="--i: 1" data-vision="dog" aria-pressed="false" aria-label="Dog, blue, yellow, and gray" title="Dog" tabindex="-1" aria-hidden="true"></button>
-        <button class="circle vision-cat" type="button" style="--i: 2" data-vision="cat" aria-pressed="false" aria-label="Cat, blue, green, and yellow" title="Cat" tabindex="-1" aria-hidden="true"></button>
-        <button class="circle vision-monarch" type="button" style="--i: 3" data-vision="monarch" aria-pressed="false" aria-label="Monarch butterfly, ultraviolet, blue, green, and orange" title="Monarch butterfly" tabindex="-1" aria-hidden="true"></button>
-        <button class="circle vision-bee" type="button" style="--i: 4" data-vision="bee" aria-pressed="false" aria-label="Honey bee, reds dark, with ultraviolet, blue, and green" title="Honey bee" tabindex="-1" aria-hidden="true"></button>
-        <button class="circle vision-bird" type="button" style="--i: 5" data-vision="bird" aria-pressed="false" aria-label="Migratory birds, visible light and ultraviolet" title="Migratory birds" tabindex="-1" aria-hidden="true"></button>
-        <button class="circle vision-grasshopper" type="button" style="--i: 6" data-vision="grasshopper" aria-pressed="false" aria-label="Grasshopper, ultraviolet, blue, and green" title="Grasshopper" tabindex="-1" aria-hidden="true"></button>
-        <button class="circle vision-mantis" type="button" style="--i: 7" data-vision="mantis" aria-pressed="false" aria-label="Mantis shrimp, unblended colors and polarized light" title="Mantis shrimp" tabindex="-1" aria-hidden="true"></button>
+        <button class="circle is-on" type="button" style="--i: 0" data-vision="" aria-pressed="true" aria-label="Normal vision" tabindex="-1" aria-hidden="true"><img class="eye" src="eyes/human.png" alt=""></button>
+        <button class="circle vision-dog" type="button" style="--i: 1" data-vision="dog" aria-pressed="false" aria-label="Dog, blue, yellow, and gray" title="Dog" tabindex="-1" aria-hidden="true"><img class="eye" src="eyes/dog.png" alt=""></button>
+        <button class="circle vision-cat" type="button" style="--i: 2" data-vision="cat" aria-pressed="false" aria-label="Cat, blue, green, and yellow" title="Cat" tabindex="-1" aria-hidden="true"><img class="eye" src="eyes/cat.png" alt=""></button>
+        <button class="circle vision-monarch" type="button" style="--i: 3" data-vision="monarch" aria-pressed="false" aria-label="Monarch butterfly, ultraviolet, blue, green, and orange" title="Monarch butterfly" tabindex="-1" aria-hidden="true"><img class="eye" src="eyes/monarch.png" alt=""></button>
+        <button class="circle vision-bee" type="button" style="--i: 4" data-vision="bee" aria-pressed="false" aria-label="Honey bee, reds dark, with ultraviolet, blue, and green" title="Honey bee" tabindex="-1" aria-hidden="true"><img class="eye" src="eyes/bee.png" alt=""></button>
+        <button class="circle vision-bird" type="button" style="--i: 5" data-vision="bird" aria-pressed="false" aria-label="Migratory birds, visible light and ultraviolet" title="Migratory birds" tabindex="-1" aria-hidden="true"><img class="eye" src="eyes/bird.png" alt=""></button>
+        <button class="circle vision-grasshopper" type="button" style="--i: 6" data-vision="grasshopper" aria-pressed="false" aria-label="Grasshopper, ultraviolet, blue, and green" title="Grasshopper" tabindex="-1" aria-hidden="true"><img class="eye" src="eyes/grasshopper.png" alt=""></button>
+        <button class="circle vision-mantis" type="button" style="--i: 7" data-vision="mantis" aria-pressed="false" aria-label="Mantis shrimp, unblended colors and polarized light" title="Mantis shrimp" tabindex="-1" aria-hidden="true"><img class="eye" src="eyes/mantis.png" alt=""></button>
         <button class="circle vision-shark" type="button" style="--i: 8" data-vision="shark" aria-pressed="false" aria-label="Shark, black, white, and gray" title="Shark" tabindex="-1" aria-hidden="true"></button>
-        <button class="circle vision-dragonfly" type="button" style="--i: 9" data-vision="dragonfly" aria-pressed="false" aria-label="Dragonfly, ultraviolet to near infrared, polarized light" title="Dragonfly" tabindex="-1" aria-hidden="true"></button>
+        <button class="circle vision-dragonfly" type="button" style="--i: 9" data-vision="dragonfly" aria-pressed="false" aria-label="Dragonfly, ultraviolet to near infrared, polarized light" title="Dragonfly" tabindex="-1" aria-hidden="true"><img class="eye" src="eyes/dragonfly.png" alt=""></button>
       </div>
     </div>
     <script src="https://cdn.jsdelivr.net/npm/hls.js@1.6.13/dist/hls.min.js"></script>
