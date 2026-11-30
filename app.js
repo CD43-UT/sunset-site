@@ -292,7 +292,12 @@ function makeLift(exp, floor) {
 }
 
 const LIFT_DOG = makeLift(0.97, 0.018);
-const LIFT_CAT = makeLift(0.86, 0.06);
+const LIFT_CAT = makeLift(0.9, 0.042);
+
+function fade(t) {
+  const x = t < 0 ? 0 : t > 1 ? 1 : t;
+  return x * x * (3 - 2 * x);
+}
 
 const POLAR = {
   grasshopper: { angle: 24, spacing: 28, thickness: 1 },
@@ -313,180 +318,135 @@ function paintDog(r, g, b) {
   const l = 0.299 * r + 0.587 * g + 0.114 * b;
   const yellow = (r + g) / 2;
   const axis = b - yellow;
-  let yOut = yellow;
-  let bOut = b;
-  if (g > r + 12 && g > b + 8) {
-    yOut = yellow * 0.46 + l * 0.54;
-    bOut = l * 0.9;
-  } else if (axis < -12) {
-    yOut = yellow + Math.min(28, -axis * 0.22);
-    bOut = b * 0.62;
-  } else if (axis > 12) {
-    yOut = yellow - Math.min(26, axis * 0.28);
-    bOut = Math.min(255, b + axis * 0.45);
-  } else {
-    yOut = yellow - 12;
-    bOut = b + 26;
-  }
-  const mix = 0.74;
-  return rgb(
-    LIFT_DOG[byte(yellow * mix + r * (1 - mix))],
-    LIFT_DOG[byte(yOut * mix + g * (1 - mix))],
-    LIFT_DOG[byte(bOut * mix + b * (1 - mix))]
-  );
+  const gained = Math.sign(axis) * (34 * (1 - Math.exp(-Math.abs(axis) / 16)));
+  const yOut = yellow - gained * 0.42;
+  const bOut = b + gained * 0.7;
+  const greenLead = Math.max(0, g - Math.max(r, b));
+  const dullMix = fade(greenLead / 56) * 0.62;
+  const dull = yellow * 0.42 + l * 0.58;
+  const mix = 0.66;
+  let nr = yellow * mix + r * (1 - mix);
+  let ng = yOut * mix + g * (1 - mix);
+  let nb = bOut * mix + b * (1 - mix);
+  nr = nr * (1 - dullMix) + dull * dullMix;
+  ng = ng * (1 - dullMix) + dull * 0.94 * dullMix;
+  nb = nb * (1 - dullMix) + l * dullMix;
+  return rgb(LIFT_DOG[byte(nr)], LIFT_DOG[byte(ng)], LIFT_DOG[byte(nb)]);
 }
 
 function paintCat(r, g, b) {
   const l = 0.299 * r + 0.587 * g + 0.114 * b;
-  const redOrange = r > g + 16 && r > b + 14 ? Math.max(0, r - Math.max(g, b)) : 0;
-  const mute = Math.min(0.7, redOrange / 140);
-  const sat = 0.3;
-  let nr = r * (1 - sat) + l * sat;
-  let ng = g * (1 - sat * 0.4) + l * sat * 0.22;
-  let nb = b * (1 - sat * 0.22) + l * sat * 0.08;
-  if (b > r + 10 && b > g + 6) nr += (b - r) * 0.16;
-  nr = nr * (1 - mute) + l * mute;
-  ng = ng * (1 - mute * 0.4) + l * mute * 0.28;
+  const warm = Math.max(0, r - Math.max(g, b));
+  const mute = fade(warm / 78) * 0.58;
+  const sat = 0.24;
+  const blueLead = Math.max(0, b - Math.max(r, g));
+  let nr = r * (1 - sat) + l * sat + blueLead * 0.1;
+  let ng = g * (1 - sat * 0.28) + l * sat * 0.14;
+  let nb = b * (1 - sat * 0.1) + l * sat * 0.04;
+  nr = nr * (1 - mute) + l * 0.94 * mute;
+  ng = ng * (1 - mute * 0.4) + l * mute * 0.32;
   return rgb(LIFT_CAT[byte(nr)], LIFT_CAT[byte(ng)], LIFT_CAT[byte(nb)]);
 }
 
 function paintMonarch(r, g, b) {
-  const bright = Math.max(0, (r + g + b) / 3 - 28) / 160;
-  const orange = Math.max(0, Math.min(r, g) - b * 0.85);
+  const l = (r + g + b) / 3;
+  const orange = Math.max(0, Math.min(r, g) - b * 0.72);
+  const keep = fade(orange / 90);
+  const nr = r * 0.92 + orange * 0.08 + b * 0.05;
+  const ng = g * 1.06;
+  const nb = b * 1.16;
   return rgb(
-    byte(r * 0.86 + orange * 0.1 + bright * 12),
-    byte(g * 1.2 + bright * 12),
-    byte(b * 1.14 + bright * 30)
+    byte(nr),
+    byte(ng * (1 - keep * 0.2) + g * keep * 0.2),
+    byte(nb * (1 - keep * 0.65) + b * keep * 0.65)
   );
 }
 
 function paintBee(r, g, b) {
-  const redLead = r - Math.max(g * 1.05, b);
-  if (redLead > 18) {
-    const redDark = Math.min(0.9, (redLead - 18) / 88);
-    return rgb(
-      byte(r * (1 - redDark) + 12 * redDark),
-      byte(g * (1 - redDark) + 10 * redDark),
-      byte(b * (1 - redDark) + 12 * redDark)
-    );
-  }
-  const nr = r * 0.42 + b * 0.22;
-  const ng = g * 1.18 + 8;
-  const nb = b * 0.78 + g * 0.22;
-  const mix = 0.7;
-  return rgb(
-    byte(r * (1 - mix) + nr * mix),
-    byte(g * (1 - mix) + ng * mix),
-    byte(b * (1 - mix) + nb * mix)
-  );
+  const redLead = Math.max(0, r - Math.max(g, b));
+  const redDark = fade((redLead - 4) / 72);
+  const seen = 0.66 * (1 - redDark);
+  const nr = g * 0.34 + b * 0.42;
+  const ng = g * 1.12;
+  const nb = b * 0.7 + g * 0.22;
+  let or = r * (1 - seen) + nr * seen;
+  let og = g * (1 - seen) + ng * seen;
+  let ob = b * (1 - seen) + nb * seen;
+  or = or * (1 - redDark) + 14 * redDark;
+  og = og * (1 - redDark) + 12 * redDark;
+  ob = ob * (1 - redDark) + 14 * redDark;
+  return rgb(byte(or), byte(og), byte(ob));
 }
 
 function paintBird(r, g, b) {
-  const bright = Math.max(0, (r + g + b) / 3 - 16) / 190;
-  return rgb(
-    byte(r * 0.96 + bright * 18 + 8),
-    byte(g * 0.9),
-    byte(b + bright * 34 + 16)
-  );
+  const l = (r + g + b) / 3;
+  const uv = l * 0.07;
+  return rgb(byte(r + uv * 0.4), byte(g * 0.97), byte(b + uv));
 }
 
 function paintGrasshopper(r, g, b) {
-  const quiet = r > g + 16 && r > b + 8 ? Math.min(0.5, (r - g) / 190) : 0;
+  const redLead = Math.max(0, r - Math.max(g, b));
+  const mute = fade(redLead / 96) * 0.38;
   return rgb(
-    byte(r * (1 - quiet) * 0.94),
-    byte(g * 1.2 + 6),
-    byte(b * 1.08 + g * 0.05)
+    byte(r * (1 - mute)),
+    byte(g * 1.16),
+    byte(b * 1.04)
   );
 }
-
-const MANTIS_BANDS = [
-  [92, 48, 138],
-  [64, 64, 186],
-  [42, 92, 196],
-  [36, 132, 176],
-  [36, 158, 132],
-  [48, 168, 72],
-  [132, 176, 42],
-  [196, 168, 36],
-  [204, 112, 36],
-  [176, 58, 52],
-  [138, 42, 78],
-  [108, 42, 96],
-];
 
 function paintMantis(r, g, b) {
   const max = r > g ? (r > b ? r : b) : g > b ? g : b;
   const min = r < g ? (r < b ? r : b) : g < b ? g : b;
   const d = max - min;
-  const l = 0.299 * r + 0.587 * g + 0.114 * b;
-  if (d >= 18 && max >= 12) {
-    let h;
-    if (max === r) h = (g - b) / d;
-    else if (max === g) h = (b - r) / d + 2;
-    else h = (r - g) / d + 4;
-    if (h < 0) h += 6;
-    const bands = 12;
-    const snapped = (Math.round((h / 6) * bands) % bands) / bands;
-    const sat = Math.min(1, Math.max(d / max, 0.3));
-    const i = Math.floor(snapped * 6);
-    const f = snapped * 6 - i;
-    const p = max * (1 - sat);
-    const q = max * (1 - f * sat);
-    const t = max * (1 - (1 - f) * sat);
-    let nr = max;
-    let ng = t;
-    let nb = p;
-    switch (i % 6) {
-      case 0: nr = max; ng = t; nb = p; break;
-      case 1: nr = q; ng = max; nb = p; break;
-      case 2: nr = p; ng = max; nb = t; break;
-      case 3: nr = p; ng = q; nb = max; break;
-      case 4: nr = t; ng = p; nb = max; break;
-      default: nr = max; ng = p; nb = q; break;
-    }
-    const mix = 0.66;
-    return rgb(
-      byte(r * (1 - mix) + nr * mix),
-      byte(g * (1 - mix) + ng * mix),
-      byte(b * (1 - mix) + nb * mix)
-    );
+  if (d < 1 || max < 8) return rgb(byte(r), byte(g), byte(b));
+  let h;
+  if (max === r) h = (g - b) / d;
+  else if (max === g) h = (b - r) / d + 2;
+  else h = (r - g) / d + 4;
+  if (h < 0) h += 6;
+  const bands = 20;
+  const snapped = (Math.round((h / 6) * bands) % bands) / bands;
+  const sat0 = d / max;
+  const sat = Math.min(0.75, sat0 * (1 + fade((d - 22) / 36) * 0.7));
+  const bandMix = fade((d - 40) / 36);
+  const i = Math.floor(snapped * 6);
+  const f = snapped * 6 - i;
+  const p = max * (1 - sat);
+  const q = max * (1 - f * sat);
+  const t = max * (1 - (1 - f) * sat);
+  let nr = max;
+  let ng = t;
+  let nb = p;
+  switch (i % 6) {
+    case 0: nr = max; ng = t; nb = p; break;
+    case 1: nr = q; ng = max; nb = p; break;
+    case 2: nr = p; ng = max; nb = t; break;
+    case 3: nr = p; ng = q; nb = max; break;
+    case 4: nr = t; ng = p; nb = max; break;
+    default: nr = max; ng = p; nb = q; break;
   }
-  const band = MANTIS_BANDS[Math.min(11, (l / 256 * 12) | 0)];
-  const scale = 0.45 + (l / 255) * 0.7;
-  const mix = 0.48;
   return rgb(
-    byte(l * (1 - mix) + band[0] * scale * mix),
-    byte(l * (1 - mix) + band[1] * scale * mix),
-    byte(l * (1 - mix) + band[2] * scale * mix)
+    byte(r * (1 - bandMix) + nr * bandMix),
+    byte(g * (1 - bandMix) + ng * bandMix),
+    byte(b * (1 - bandMix) + nb * bandMix)
   );
 }
 
 function paintShark(r, g, b) {
   let y = 0.299 * r + 0.587 * g + 0.114 * b;
-  y = (y - 128) * 1.2 + 128;
-  y += Math.max(0, 1 - y / 80) * 10;
+  const shade = (y - 128) / 128;
+  y = 128 + shade * (1.1 + 0.04 * (1 - Math.min(1, Math.abs(shade)))) * 128;
+  y += Math.exp(-Math.max(0, y) / 78) * 11;
   const c = byte(y);
   return rgb(c, c, c);
 }
 
 function paintDragonfly(r, g, b) {
-  const redLead = r - Math.max(g, b);
-  const blueLead = b - Math.max(r, g);
-  let nr = r + 18;
-  let ng = g * 0.84;
-  let nb = b + 6;
-  let mix = 0.64;
-  if (redLead > 16) {
-    nr = Math.min(255, r * 1.16);
-    ng = g * 0.8;
-    nb = b * 0.74;
-    mix = 0.72;
-  } else if (blueLead > 16) {
-    nr = r + (b - r) * 0.35;
-    ng = g * 0.82;
-    nb = Math.min(255, b * 1.08);
-    mix = 0.7;
-  }
+  const warmth = fade((r - b + 36) / 84);
+  const nr = r * (1.1 + warmth * 0.08);
+  const ng = g * (0.86 - warmth * 0.04);
+  const nb = b * (1.02 + 0.08 * (1 - warmth));
+  const mix = 0.62;
   return rgb(
     byte(r * (1 - mix) + nr * mix),
     byte(g * (1 - mix) + ng * mix),
