@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Sunset</title>
-    <link rel="stylesheet" href="styles.css?v=42" />
+    <link rel="stylesheet" href="styles.css?v=43" />
     <style>
       .band {
         display: none !important;
@@ -72,6 +72,7 @@
         object-fit: contain;
         object-position: center;
         pointer-events: none;
+        transform: rotate(180deg);
       }
       .corner svg {
         display: block;
@@ -103,6 +104,7 @@
         object-fit: contain;
         object-position: center;
         pointer-events: none;
+        transform: rotate(180deg);
       }
       .vision-fan:is(:hover, :focus-within, .is-open, .is-hot):not(.is-shut) .vision-list {
         pointer-events: auto;
