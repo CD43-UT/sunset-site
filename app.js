@@ -55,6 +55,9 @@ const VISION_NAMES = {
   dragonfly: "Dragonfly",
 };
 
+const POLAR_BASE = { grasshopper: 24, mantis: 97, dragonfly: 132 };
+const POLAR_SHIFT = { grasshopper: 0, mantis: 9, dragonfly: 18 };
+
 const RAD = Math.PI / 180;
 const DAY_MS = 86400000;
 const J1970 = 2440588;
@@ -116,6 +119,15 @@ function streamSeconds() {
   return drift;
 }
 
+function placePolar(vision) {
+  const wash = document.getElementById("vision-wash");
+  const base = POLAR_BASE[vision];
+  if (base == null) return;
+  const motion = streamSeconds();
+  wash.style.setProperty("--polar-angle", `${((base + motion * 4) % 180).toFixed(2)}deg`);
+  wash.style.setProperty("--polar-shift", `${((motion * 6 + POLAR_SHIFT[vision]) % 48).toFixed(2)}px`);
+}
+
 const visionFan = document.getElementById("vision-fan");
 const visionHub = visionFan.querySelector(".corner");
 let fanCloseTimer = 0;
@@ -146,6 +158,8 @@ function setVision(button) {
   const vision = button.dataset.vision || "";
   document.body.dataset.vision = vision;
   visionFan.dataset.vision = vision;
+  canvas.style.filter = vision ? `url(#vision-${vision})` : "none";
+  placePolar(vision);
   visionButtons.forEach((item) => {
     const on = item === button;
     item.classList.toggle("is-on", on);
@@ -282,234 +296,6 @@ function mediaSize(media) {
   };
 }
 
-function byte(v) {
-  return v < 0 ? 0 : v > 255 ? 255 : v | 0;
-}
-
-function makeLift(exp, floor) {
-  const lut = new Uint8Array(256);
-  for (let i = 0; i < 256; i += 1) {
-    const t = Math.pow(i / 255, exp);
-    lut[i] = byte((floor + (1 - floor) * t) * 255);
-  }
-  return lut;
-}
-
-const LIFT_DOG = makeLift(0.97, 0.018);
-const LIFT_CAT = makeLift(0.9, 0.042);
-
-function fade(t) {
-  const x = t < 0 ? 0 : t > 1 ? 1 : t;
-  return x * x * (3 - 2 * x);
-}
-
-const POLAR = {
-  grasshopper: { angle: 24, spacing: 28, thickness: 1 },
-  mantis: { angle: 97, spacing: 16, thickness: 1 },
-  dragonfly: { angle: 132, spacing: 22, thickness: 1 },
-};
-
-const scratch = [0, 0, 0];
-
-function rgb(r, g, b) {
-  scratch[0] = r;
-  scratch[1] = g;
-  scratch[2] = b;
-  return scratch;
-}
-
-function paintDog(r, g, b) {
-  const l = 0.299 * r + 0.587 * g + 0.114 * b;
-  const yellow = (r + g) / 2;
-  const axis = b - yellow;
-  const gained = Math.sign(axis) * (34 * (1 - Math.exp(-Math.abs(axis) / 16)));
-  const yOut = yellow - gained * 0.42;
-  const bOut = b + gained * 0.7;
-  const greenLead = Math.max(0, g - Math.max(r, b));
-  const dullMix = fade(greenLead / 56) * 0.62;
-  const dull = yellow * 0.42 + l * 0.58;
-  const mix = 0.66;
-  let nr = yellow * mix + r * (1 - mix);
-  let ng = yOut * mix + g * (1 - mix);
-  let nb = bOut * mix + b * (1 - mix);
-  nr = nr * (1 - dullMix) + dull * dullMix;
-  ng = ng * (1 - dullMix) + dull * 0.94 * dullMix;
-  nb = nb * (1 - dullMix) + l * dullMix;
-  return rgb(LIFT_DOG[byte(nr)], LIFT_DOG[byte(ng)], LIFT_DOG[byte(nb)]);
-}
-
-function paintCat(r, g, b) {
-  const l = 0.299 * r + 0.587 * g + 0.114 * b;
-  const warm = Math.max(0, r - Math.max(g, b));
-  const mute = fade(warm / 78) * 0.58;
-  const sat = 0.24;
-  const blueLead = Math.max(0, b - Math.max(r, g));
-  let nr = r * (1 - sat) + l * sat + blueLead * 0.1;
-  let ng = g * (1 - sat * 0.28) + l * sat * 0.14;
-  let nb = b * (1 - sat * 0.1) + l * sat * 0.04;
-  nr = nr * (1 - mute) + l * 0.94 * mute;
-  ng = ng * (1 - mute * 0.4) + l * mute * 0.32;
-  return rgb(LIFT_CAT[byte(nr)], LIFT_CAT[byte(ng)], LIFT_CAT[byte(nb)]);
-}
-
-function paintMonarch(r, g, b) {
-  const l = (r + g + b) / 3;
-  const orange = Math.max(0, Math.min(r, g) - b * 0.72);
-  const keep = fade(orange / 90);
-  const nr = r * 0.92 + orange * 0.08 + b * 0.05;
-  const ng = g * 1.06;
-  const nb = b * 1.16;
-  return rgb(
-    byte(nr),
-    byte(ng * (1 - keep * 0.2) + g * keep * 0.2),
-    byte(nb * (1 - keep * 0.65) + b * keep * 0.65)
-  );
-}
-
-function paintBee(r, g, b) {
-  const redLead = Math.max(0, r - Math.max(g, b));
-  const redDark = fade((redLead - 4) / 72);
-  const seen = 0.66 * (1 - redDark);
-  const nr = g * 0.34 + b * 0.42;
-  const ng = g * 1.12;
-  const nb = b * 0.7 + g * 0.22;
-  let or = r * (1 - seen) + nr * seen;
-  let og = g * (1 - seen) + ng * seen;
-  let ob = b * (1 - seen) + nb * seen;
-  or = or * (1 - redDark) + 14 * redDark;
-  og = og * (1 - redDark) + 12 * redDark;
-  ob = ob * (1 - redDark) + 14 * redDark;
-  return rgb(byte(or), byte(og), byte(ob));
-}
-
-function paintBird(r, g, b) {
-  const l = (r + g + b) / 3;
-  const uv = l * 0.07;
-  return rgb(byte(r + uv * 0.4), byte(g * 0.97), byte(b + uv));
-}
-
-function paintGrasshopper(r, g, b) {
-  const redLead = Math.max(0, r - Math.max(g, b));
-  const mute = fade(redLead / 96) * 0.38;
-  return rgb(
-    byte(r * (1 - mute)),
-    byte(g * 1.16),
-    byte(b * 1.04)
-  );
-}
-
-function paintMantis(r, g, b) {
-  const max = r > g ? (r > b ? r : b) : g > b ? g : b;
-  const min = r < g ? (r < b ? r : b) : g < b ? g : b;
-  const d = max - min;
-  if (d < 1 || max < 8) return rgb(byte(r), byte(g), byte(b));
-  let h;
-  if (max === r) h = (g - b) / d;
-  else if (max === g) h = (b - r) / d + 2;
-  else h = (r - g) / d + 4;
-  if (h < 0) h += 6;
-  const bands = 20;
-  const snapped = (Math.round((h / 6) * bands) % bands) / bands;
-  const sat0 = d / max;
-  const sat = Math.min(0.75, sat0 * (1 + fade((d - 22) / 36) * 0.7));
-  const bandMix = fade((d - 40) / 36);
-  const i = Math.floor(snapped * 6);
-  const f = snapped * 6 - i;
-  const p = max * (1 - sat);
-  const q = max * (1 - f * sat);
-  const t = max * (1 - (1 - f) * sat);
-  let nr = max;
-  let ng = t;
-  let nb = p;
-  switch (i % 6) {
-    case 0: nr = max; ng = t; nb = p; break;
-    case 1: nr = q; ng = max; nb = p; break;
-    case 2: nr = p; ng = max; nb = t; break;
-    case 3: nr = p; ng = q; nb = max; break;
-    case 4: nr = t; ng = p; nb = max; break;
-    default: nr = max; ng = p; nb = q; break;
-  }
-  return rgb(
-    byte(r * (1 - bandMix) + nr * bandMix),
-    byte(g * (1 - bandMix) + ng * bandMix),
-    byte(b * (1 - bandMix) + nb * bandMix)
-  );
-}
-
-function paintShark(r, g, b) {
-  let y = 0.299 * r + 0.587 * g + 0.114 * b;
-  const shade = (y - 128) / 128;
-  y = 128 + shade * (1.1 + 0.04 * (1 - Math.min(1, Math.abs(shade)))) * 128;
-  y += Math.exp(-Math.max(0, y) / 78) * 11;
-  const c = byte(y);
-  return rgb(c, c, c);
-}
-
-function paintDragonfly(r, g, b) {
-  const warmth = fade((r - b + 36) / 84);
-  const nr = r * (1.1 + warmth * 0.08);
-  const ng = g * (0.86 - warmth * 0.04);
-  const nb = b * (1.02 + 0.08 * (1 - warmth));
-  const mix = 0.62;
-  return rgb(
-    byte(r * (1 - mix) + nr * mix),
-    byte(g * (1 - mix) + ng * mix),
-    byte(b * (1 - mix) + nb * mix)
-  );
-}
-
-const VISION_PAINT = {
-  dog: paintDog,
-  cat: paintCat,
-  monarch: paintMonarch,
-  bee: paintBee,
-  bird: paintBird,
-  grasshopper: paintGrasshopper,
-  mantis: paintMantis,
-  shark: paintShark,
-  dragonfly: paintDragonfly,
-};
-
-function applyVisionPixels(data, width, height, vision, seconds) {
-  const paintPixel = VISION_PAINT[vision];
-  if (!paintPixel) return;
-  const polar = POLAR[vision];
-  let cos = 0;
-  let sin = 0;
-  let shift = 0;
-  let spacing = 1;
-  let thickness = 0;
-  if (polar) {
-    const theta = ((polar.angle + seconds * 4) % 180) * (Math.PI / 180);
-    cos = Math.cos(theta);
-    sin = Math.sin(theta);
-    spacing = polar.spacing;
-    thickness = polar.thickness;
-    shift = seconds * 28;
-  }
-  for (let y = 0, i = 0; y < height; y += 1) {
-    for (let x = 0; x < width; x += 1, i += 4) {
-      const next = paintPixel(data[i], data[i + 1], data[i + 2]);
-      let r = next[0];
-      let g = next[1];
-      let b = next[2];
-      if (polar) {
-        let coord = x * cos + y * sin + shift;
-        coord -= Math.floor(coord / spacing) * spacing;
-        if (coord < 0) coord += spacing;
-        if (coord < thickness) {
-          r = r * 0.93 + 17.85;
-          g = g * 0.93 + 17.85;
-          b = b * 0.93 + 17.85;
-        }
-      }
-      data[i] = r;
-      data[i + 1] = g;
-      data[i + 2] = b;
-    }
-  }
-}
-
 function paint(media) {
   const size = mediaSize(media);
   if (size.width < 2 || size.height < 2) return false;
@@ -529,16 +315,6 @@ function paint(media) {
   ctx.fillStyle = "#140c09";
   ctx.fillRect(0, 0, pixelWidth, pixelHeight);
   ctx.drawImage(media, (pixelWidth - destWidth) / 2, (pixelHeight - destHeight) / 2, destWidth, destHeight);
-  const vision = document.body.dataset.vision || "";
-  if (vision) {
-    try {
-      const image = ctx.getImageData(0, 0, pixelWidth, pixelHeight);
-      applyVisionPixels(image.data, pixelWidth, pixelHeight, vision, streamSeconds());
-      ctx.putImageData(image, 0, 0);
-    } catch (error) {
-      // A tainted frame stays as drawn instead of clearing the picture.
-    }
-  }
   return true;
 }
 
@@ -714,6 +490,12 @@ async function refreshCameras() {
   }
 }
 
+function tickPolar() {
+  placePolar(document.body.dataset.vision || "");
+  window.requestAnimationFrame(tickPolar);
+}
+
+tickPolar();
 drawFrame();
 refreshCameras();
 window.setInterval(refreshCameras, 5 * 60 * 1000);
