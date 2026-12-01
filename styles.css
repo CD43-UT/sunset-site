@@ -271,6 +271,7 @@ body[data-vision="dragonfly"] .vision-wash {
   object-fit: contain;
   object-position: center;
   pointer-events: none;
+  transform: rotate(180deg);
 }
 
 .corner svg {
@@ -315,6 +316,7 @@ body[data-vision="dragonfly"] .vision-wash {
   object-fit: contain;
   object-position: center;
   pointer-events: none;
+  transform: rotate(180deg);
 }
 
 .vision-fan:is(:hover, :focus-within, .is-open, .is-hot):not(.is-shut) .vision-list {
