@@ -2,7 +2,8 @@ const CATALOG = "https://raw.githubusercontent.com/willytop8/Live-Environment-St
 const HOUR_MS = 60 * 60 * 1000;
 
 // Direct HLS streams whose frame is open sky toward the sunset.
-// A camera is listed for the clock hour that contains its sunset, and only then.
+// Each one plays during the clock hour of sunset at its location.
+// Hours with no such camera play the working stream whose sunset is closest.
 const EXTRA_CAMERAS = [
   { name: "Westport South Beach", lat: 46.89, lon: -124.13, url: "https://stage-ams.srv.axds.co/stream/adaptive/nanoos/westport_south/hls.m3u8", attribution: "NANOOS" },
   { name: "Westport North Beach", lat: 46.89, lon: -124.13, url: "https://stage-ams.srv.axds.co/stream/adaptive/nanoos/westport_north/hls.m3u8", attribution: "NANOOS" },
@@ -12,21 +13,14 @@ const EXTRA_CAMERAS = [
   { name: "Bastendorff Beach", lat: 43.34, lon: -124.35, url: "https://stage-ams.srv.axds.co/stream/adaptive/nanoos/bastendorff/hls.m3u8", attribution: "NANOOS" },
   { name: "Point Reyes Lifeboat Station", lat: 37.99, lon: -122.97, url: "https://stage-ams-nfs.srv.axds.co/stream/adaptive/noaa/tmmc_prls/hls.m3u8", attribution: "NOAA" },
   { name: "Stinson Beach", lat: 37.9, lon: -122.64, url: "https://stage-ams.srv.axds.co/stream/adaptive/cencoos/stinson/hls.m3u8", attribution: "CeNCOOS" },
-  { name: "Fa'a'ā Airport, Tahiti", lat: -17.559, lon: -149.608, url: "https://s81.ipcamlive.com/streams/51lrjb7qwnfa342ex/stream.m3u8", attribution: "Fa'a'ā International Airport" },
-  { name: "Lomani Island, Malolo Lailai", lat: -17.778, lon: 177.155, url: "https://s107.ipcamlive.com/streams/6bgepyzehc6ngxcnd/stream.m3u8", attribution: "Lomani Island Resort" },
   { name: "Biarritz Grande Plage", lat: 43.483, lon: -1.558, url: "https://live.viewsurf.com/liveedge/biarritzgrandeplage_1_1.stream/playlist.m3u8", attribution: "Viewsurf" },
   { name: "Anglet, La Barre", lat: 43.5, lon: -1.52, url: "https://live.viewsurf.com/liveedge/anglet01_1_1.stream/playlist.m3u8", attribution: "Viewsurf" },
   { name: "San Nicolò, Buggerru", lat: 39.428, lon: 8.412, url: "https://cdn-007.whatsupcams.com/hls/it_buggerru02.m3u8", attribution: "WhatsUpCams" },
   { name: "S'Archittu", lat: 40.091, lon: 8.472, url: "https://cdn-005.whatsupcams.com/hls/it_cuglieri01.m3u8", attribution: "WhatsUpCams" },
-  { name: "Aviv Beach, Tel Aviv", lat: 32.072, lon: 34.763, url: "https://s31.ipcamlive.com/streams/1fes5p6gbxlhrad7t/stream.m3u8", attribution: "BeachCam Israel" },
-  { name: "Hilton Beach, Tel Aviv", lat: 32.091, lon: 34.771, url: "https://s27.ipcamlive.com/streams/1btl3et0nds4m5vcm/stream.m3u8", attribution: "BeachCam Israel" },
-  { name: "Bat Galim, Haifa", lat: 32.833, lon: 34.983, url: "https://s5.ipcamlive.com/streams/054mt829jlxrfhk0p/stream.m3u8", attribution: "BeachCam Israel" },
-  { name: "Bloemendaal aan Zee", lat: 52.405, lon: 4.537, url: "https://wowza01.crossmediaventures.com/beachcam/beachcam.smil/playlist.m3u8", attribution: "Reddingsbrigade Bloemendaal" },
   { name: "Praia do Norte, Nazaré", lat: 39.606, lon: -9.085, url: "https://video-auth1.iol.pt/beachcam/nazareparadonorte/playlist.m3u8", attribution: "MEO Beachcam" },
   { name: "Praia do Guincho", lat: 38.732, lon: -9.473, url: "https://video-auth1.iol.pt/beachcam/praiaguinchosul/playlist.m3u8", attribution: "MEO Beachcam" },
   { name: "Playa Paraíso, Adeje", lat: 28.121, lon: -16.778, url: "https://cdn-005.whatsupcams.com/hls/es_tenerife01.m3u8", attribution: "WhatsUpCams" },
   { name: "Westerly Town Beach", lat: 41.33, lon: -71.79, url: "https://stage-ams.srv.axds.co/stream/adaptive/neracoos/westerly/hls.m3u8", attribution: "NERACOOS" },
-  { name: "Holland, Lake Michigan", lat: 42.77, lon: -86.21, url: "https://stage-ams-nfs.srv.axds.co/stream/adaptive/noaa/miholland_ottawa/hls.m3u8", attribution: "NOAA" },
   { name: "Oak Island West", lat: 33.91, lon: -78.22, url: "https://stage-ams-nfs.srv.axds.co/stream/adaptive/uncw/oakisland_west/hls.m3u8", attribution: "UNCW" },
 ];
 
@@ -66,6 +60,7 @@ const OBLIQUITY = RAD * 23.4397;
 
 let cameras = [];
 let cameraIndex = 0;
+let showingSunsetHour = false;
 let hlsPlayer = null;
 let shownUrl = "";
 let playGeneration = 0;
@@ -109,6 +104,38 @@ function sunsetThisHour(lat, lon, now) {
   } catch (error) {
     return false;
   }
+}
+
+function nearestCamera(hourStart) {
+  const mid = hourStart + HOUR_MS / 2;
+  let best = null;
+  let bestDist = Infinity;
+  EXTRA_CAMERAS.forEach((camera) => {
+    let sunset = NaN;
+    try {
+      sunset = sunEvent(hourStart, camera.lat, camera.lon, -0.833 * RAD).getTime();
+    } catch (error) {
+      return;
+    }
+    let dist = Infinity;
+    for (let shift = -1; shift <= 1; shift += 1) {
+      dist = Math.min(dist, Math.abs(sunset + shift * DAY_MS - mid));
+    }
+    if (dist < bestDist) {
+      bestDist = dist;
+      best = camera;
+    }
+  });
+  return best;
+}
+
+function asCamera(camera) {
+  return {
+    url: camera.url,
+    kind: "hls",
+    name: camera.name,
+    attribution: camera.attribution,
+  };
 }
 
 function streamSeconds() {
@@ -267,13 +294,13 @@ function chooseCameras(features) {
   });
   EXTRA_CAMERAS.forEach((camera) => {
     if (!sunsetThisHour(camera.lat, camera.lon, now)) return;
-    chosen.push({
-      url: camera.url,
-      kind: "hls",
-      name: camera.name,
-      attribution: camera.attribution,
-    });
+    chosen.push(asCamera(camera));
   });
+  showingSunsetHour = chosen.length > 0;
+  if (!chosen.length) {
+    const nearest = nearestCamera(Math.floor(now / HOUR_MS) * HOUR_MS);
+    if (nearest) chosen.push(asCamera(nearest));
+  }
   const rank = { hls: 0, mjpeg: 1, mp4: 2 };
   chosen.sort((a, b) => rank[a.kind] - rank[b.kind]);
   return chosen;
@@ -423,6 +450,10 @@ function updateNav() {
     return;
   }
   cameraCount.hidden = false;
+  if (!showingSunsetHour) {
+    cameraCount.textContent = cameras[cameraIndex].name;
+    return;
+  }
   cameraCount.textContent = cameras.length === 1
     ? "1 camera near sunset"
     : `${cameraIndex + 1} of ${cameras.length} cameras near sunset`;
@@ -486,7 +517,15 @@ async function refreshCameras() {
     updateNav();
     if (kept < 0 || shownUrl !== cameras[cameraIndex].url) await showCurrent();
   } catch (error) {
-    if (!cameras.length) showEmpty("The camera list could not be loaded.");
+    if (cameras.length) return;
+    cameras = chooseCameras([]);
+    cameraIndex = 0;
+    if (!cameras.length) {
+      showEmpty("The camera list could not be loaded.");
+      return;
+    }
+    updateNav();
+    await showCurrent();
   }
 }
 
