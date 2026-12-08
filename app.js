@@ -3,7 +3,13 @@ const HOUR_MS = 60 * 60 * 1000;
 
 // Direct HLS streams whose frame is open sky toward the sunset.
 // Each one plays during the clock hour of sunset at its location.
-// Hours with no such camera play the working stream whose sunset is closest.
+// Every other hour plays ALWAYS_ON, a continuous live view of open sky.
+const ALWAYS_ON = {
+  name: "Javorový",
+  url: "https://stream.silesnet.net/webcams/javorovy.m3u8",
+  attribution: "Silesnet",
+};
+
 const EXTRA_CAMERAS = [
   { name: "Westport South Beach", lat: 46.89, lon: -124.13, url: "https://stage-ams.srv.axds.co/stream/adaptive/nanoos/westport_south/hls.m3u8", attribution: "NANOOS" },
   { name: "Westport North Beach", lat: 46.89, lon: -124.13, url: "https://stage-ams.srv.axds.co/stream/adaptive/nanoos/westport_north/hls.m3u8", attribution: "NANOOS" },
@@ -104,29 +110,6 @@ function sunsetThisHour(lat, lon, now) {
   } catch (error) {
     return false;
   }
-}
-
-function nearestCamera(hourStart) {
-  const mid = hourStart + HOUR_MS / 2;
-  let best = null;
-  let bestDist = Infinity;
-  EXTRA_CAMERAS.forEach((camera) => {
-    let sunset = NaN;
-    try {
-      sunset = sunEvent(hourStart, camera.lat, camera.lon, -0.833 * RAD).getTime();
-    } catch (error) {
-      return;
-    }
-    let dist = Infinity;
-    for (let shift = -1; shift <= 1; shift += 1) {
-      dist = Math.min(dist, Math.abs(sunset + shift * DAY_MS - mid));
-    }
-    if (dist < bestDist) {
-      bestDist = dist;
-      best = camera;
-    }
-  });
-  return best;
 }
 
 function asCamera(camera) {
@@ -297,10 +280,7 @@ function chooseCameras(features) {
     chosen.push(asCamera(camera));
   });
   showingSunsetHour = chosen.length > 0;
-  if (!chosen.length) {
-    const nearest = nearestCamera(Math.floor(now / HOUR_MS) * HOUR_MS);
-    if (nearest) chosen.push(asCamera(nearest));
-  }
+  if (!chosen.length) chosen.push(asCamera(ALWAYS_ON));
   const rank = { hls: 0, mjpeg: 1, mp4: 2 };
   chosen.sort((a, b) => rank[a.kind] - rank[b.kind]);
   return chosen;
